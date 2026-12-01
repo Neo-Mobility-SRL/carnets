@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Carnet d'envies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout : une colonne centrée de thèmes à classer ; dans chaque thème, ses idées à classer. Thème clair uniquement. */
+:root {
+  color-scheme: light;
+  --bg: #F1F5F7;
+  --surface: #FFFFFF;
+  --ink: #1C2A31;
+  --muted: #62727B;
+  --line: #DAE3E8;
+  --accent: #2E7D76;
+  --accent-soft: #DCEEEB;
+  --gold: #C98A14;
+  --gold-soft: #FDF3DD;
+  --gold-line: #EFD9A6;
+  --shadow: 0 2px 4px rgba(28, 42, 49, .06), 0 12px 28px rgba(28, 42, 49, .12);
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+.wrap {
+  max-width: 820px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(28px, 5vw, 38px); line-height: 1.1; margin: 4px 0 6px; letter-spacing: -0.01em; }
+.lead { margin: 0; color: var(--muted); max-width: 60ch; }
+.status { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.status.ok::before { background: var(--accent); }
+.status.saving::before { background: var(--gold); }
+
+.themes { display: grid; gap: 14px; }
+.theme { background: #E7EEF1; border: 1px solid var(--line); border-radius: 16px; padding: 10px 10px 12px; min-width: 0; }
+.theme.first { background: var(--gold-soft); border-color: var(--gold-line); }
+.theme-head { display: grid; grid-template-columns: 22px 36px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 2px 2px 10px 6px; user-select: none; -webkit-user-select: none; }
+.theme-head.drag-ok { cursor: grab; }
+.theme-head .rank { font-family: var(--font-display); font-weight: 700; font-size: 24px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.theme.first .theme-head .rank { color: var(--gold); }
+.theme-head h2 { font-family: var(--font-display); font-size: 20px; margin: 0; line-height: 1.2; }
+.theme-head h2 small { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+
+ol.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-height: 48px; border-radius: 12px; }
+ol.items:empty { border: 1.5px dashed #C9D5DB; }
+ol.items:empty::before { content: "Glissez une idée ici"; display: grid; place-items: center; height: 48px; color: var(--muted); font-size: 14px; }
+.item {
+  display: grid; grid-template-columns: 18px 30px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 8px;
+  user-select: none; -webkit-user-select: none; touch-action: pan-y;
+}
+.item.drag-ok { cursor: grab; }
+.grip { color: #A8B6BE; display: grid; place-items: center; }
+.grip svg { width: 14px; height: 20px; }
+.item .rank { font-weight: 600; font-size: 14px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.delta { font-size: 11px; font-weight: 700; line-height: 1; margin-top: 3px; white-space: nowrap; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.delta.up { color: #23885A; }
+.delta.down { color: #C2413A; }
+.delta.new { color: var(--accent); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+.theme-head .rank { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.theme-head .delta { font-size: 12px; margin-top: 2px; }
+.txt { min-width: 0; }
+.txt b { display: block; font-weight: 600; line-height: 1.3; }
+.txt span { display: block; color: var(--muted); font-size: 13.5px; }
+.txt .ref { display: inline; font-size: 12px; color: #8A99A1; font-weight: 400; margin-left: 6px; white-space: nowrap; }
+.acts { display: flex; gap: 2px; }
+.ic { border: 0; background: transparent; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: #8A99A1; position: relative; }
+.ic:hover { background: var(--bg); color: var(--ink); }
+.ic svg { width: 16px; height: 16px; }
+.ic.has::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.ic:disabled { opacity: .3; cursor: default; background: transparent; }
+.note { grid-column: 3 / -1; display: grid; gap: 4px; }
+.note textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); font-size: 14px; user-select: text; -webkit-user-select: text; }
+.note small { color: var(--muted); font-size: 12px; min-height: 15px; }
+@media (max-width: 560px) {
+  .item { grid-template-columns: 14px 26px minmax(0, 1fr) auto; gap: 6px; }
+  .item .acts .mv { display: none; }
+}
+
+.ghost { opacity: .35; }
+.chosen { box-shadow: var(--shadow); border-color: var(--accent); }
+.sortable-drag { box-shadow: var(--shadow); transform: rotate(.6deg); }
+
+.retired { border: 1px dashed #C9D5DB; border-radius: 12px; padding: 4px 12px; margin-top: 14px; }
+.retired summary { cursor: pointer; padding: 8px 0; color: var(--muted); font-size: 14px; font-weight: 500; }
+.retired ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.retired li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.retired li span { flex: 1; min-width: 0; color: var(--muted); text-decoration: line-through; text-decoration-color: #B9C7CE; }
+.restore { border: 0; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 13px; padding: 5px 12px; border-radius: 8px; }
+.restore:disabled { opacity: .5; cursor: default; }
+.tadd { margin-top: 6px; display: flex; gap: 6px; }
+.tadd input { flex: 1; min-width: 0; border: 1px dashed #B9C7CE; border-radius: 12px; padding: 9px 12px; background: rgba(255, 255, 255, .55); font-size: 14px; }
+.tadd input:focus { border-style: solid; background: var(--surface); }
+.tadd input:disabled { opacity: .6; }
+.btn { border: 0; background: var(--accent); color: #fff; padding: 0 14px; border-radius: 12px; font-weight: 600; font-size: 14px; }
+.btn:hover { background: #276B65; }
+.btn:disabled { opacity: .5; cursor: default; }
+.foot { margin-top: 12px; font-size: 13px; color: var(--muted); }
+
+.flash { animation: flash .9s ease; }
+@keyframes flash { from { background: var(--accent-soft); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+body { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker" id="kicker">Carnet d'envies</div>
+      <h1>Classez vos envies</h1>
+      <p class="lead">Mettez les thèmes dans votre ordre de priorité, puis les idées dans chaque thème. Le plus important en haut.</p>
+    </div>
+    <span class="status" id="status">Chargement…</span>
+  </header>
+  <div class="themes" id="themes"></div>
+  <div id="retired"></div>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* Le catalogue (thèmes et idées) et l'état viennent de la base, avec la clé du lien (?c=...). */
+  var THEMES = [], IDEAS = [];
+  var API = "https://chbcqrfhawmzyapgllko.supabase.co/rest/v1/rpc/";
+  var ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNoYmNxcmZoYXdtenlhcGdsbGtvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ3MzA3NTEsImV4cCI6MjA2MDMwNjc1MX0.1GpWPTEx5Ta6GsQ5BLRXamzeN09NjCC6wRS6ZiFMRtw";
+  var CLE = (new URLSearchParams(location.search).get("c") || "").trim();
+  function rpc(name, body) {
+    return fetch(API + name, {
+      method: "POST",
+      headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
+  }
+
+  var GRIP = '<svg viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>';
+  var UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+  var DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></svg>';
+  var DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  var S = { db: null, ok: false, state: blank(), open: {}, dragging: false };
+  function blank() { return { themes: [], items: {}, notes: {}, ajouts: {}, retires: {} }; }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function theme(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return null; }
+  function byId(id) {
+    for (var i = 0; i < IDEAS.length; i++) if (IDEAS[i].id === id) return IDEAS[i];
+    var a = S.state.ajouts[id];
+    return a && a.titre ? { id: id, h: String(a.titre), d: "Votre idée", t: theme(a.theme) ? a.theme : THEMES[0].id } : null;
+  }
+  function retired() {
+    return Object.keys(S.state.retires || {}).filter(function (id) { return S.state.retires[id] && byId(id); });
+  }
+  /* Ce qui s'affiche : l'état enregistré, complété par la répartition de départ. */
+  function view() {
+    var order = [], seenT = {};
+    (S.state.themes || []).forEach(function (t) { if (theme(t) && !seenT[t]) { seenT[t] = 1; order.push(t); } });
+    THEMES.forEach(function (t) { if (!seenT[t.id]) { seenT[t.id] = 1; order.push(t.id); } });
+    var items = {}, seen = {};
+    order.forEach(function (t) { items[t] = []; });
+    retired().forEach(function (id) { seen[id] = 1; });
+    order.forEach(function (t) {
+      ((S.state.items || {})[t] || []).forEach(function (id) { if (!seen[id] && byId(id)) { seen[id] = 1; items[t].push(id); } });
+    });
+    IDEAS.forEach(function (x) { if (!seen[x.id]) { seen[x.id] = 1; items[x.t].push(x.id); } });
+    Object.keys(S.state.ajouts || {}).forEach(function (id) { var x = byId(id); if (x && !seen[id]) { seen[id] = 1; items[x.t].push(id); } });
+    return { themes: order, items: items };
+  }
+  function commit(v) { S.state.themes = v.themes; S.state.items = v.items; save(); render(); }
+
+  /* Mouvements par rapport à l'ordre de départ proposé.
+     Thèmes : place actuelle contre place de départ.
+     Idées : dans leur thème d'origine, place parmi les idées d'origine encore présentes ;
+     changée de thème : vers le haut si le nouveau thème est mieux classé que l'ancien. */
+  var DL = { themes: {}, items: {} };
+  function deltas(v) {
+    var out = { themes: {}, items: {} };
+    var defT = THEMES.map(function (t) { return t.id; });
+    v.themes.forEach(function (t, i) { out.themes[t] = defT.indexOf(t) - i; });
+    v.themes.forEach(function (t) {
+      var cur = v.items[t];
+      var natives = cur.filter(function (id) { var x = byId(id); return x && x.t === t && !S.state.ajouts[id]; });
+      var defOrder = IDEAS.filter(function (x) { return x.t === t && natives.indexOf(x.id) >= 0; }).map(function (x) { return x.id; });
+      cur.forEach(function (id) {
+        var x = byId(id);
+        if (S.state.ajouts[id]) {
+          out.items[id] = x.t === t ? { isNew: true } : { isNew: true, d: v.themes.indexOf(x.t) - v.themes.indexOf(t), from: x.t };
+        } else if (x.t !== t) {
+          out.items[id] = { d: v.themes.indexOf(x.t) - v.themes.indexOf(t), from: x.t };
+        } else {
+          out.items[id] = { d: defOrder.indexOf(id) - natives.indexOf(id) };
+        }
+      });
+    });
+    return out;
+  }
+  function deltaHtml(info) {
+    if (!info) return "";
+    var title = info.from ? "Déplacée depuis « " + theme(info.from).name + " »" : "";
+    if (info.d > 0) return '<span class="delta up" title="' + esc(title || "Montée de " + info.d + (info.d > 1 ? " places" : " place")) + '">▲' + (info.from ? "" : info.d) + "</span>";
+    if (info.d < 0) return '<span class="delta down" title="' + esc(title || "Descendue de " + (-info.d) + (info.d < -1 ? " places" : " place")) + '">▼' + (info.from ? "" : -info.d) + "</span>";
+    if (info.isNew) return '<span class="delta new">nouv.</span>';
+    return "";
+  }
+
+  function row(id, i, n) {
+    var x = byId(id), note = S.state.notes[id] || "", open = !!S.open[id];
+    var dis = S.ok ? "" : " disabled";
+    return '<li class="item' + (S.ok ? " drag-ok" : "") + '" data-id="' + esc(id) + '">' +
+      '<span class="grip">' + GRIP + "</span>" +
+      '<span class="rank">' + (i + 1) + deltaHtml(DL.items[id]) + "</span>" +
+      '<div class="txt"><b>' + esc(x.h) + (x.ref ? '<span class="ref">' + esc(x.ref) + "</span>" : "") +
+        (DL.items[id] && DL.items[id].from ? '<span class="ref">venue de « ' + esc(theme(DL.items[id].from).name) + " »</span>" : "") + "</b><span>" + esc(x.d) + "</span></div>" +
+      '<div class="acts">' +
+        '<button class="ic mv" data-up="' + esc(id) + '" aria-label="Monter" title="Monter"' + (S.ok && i > 0 ? "" : " disabled") + ">" + UP + "</button>" +
+        '<button class="ic mv" data-down="' + esc(id) + '" aria-label="Descendre" title="Descendre"' + (S.ok && i < n - 1 ? "" : " disabled") + ">" + DOWN + "</button>" +
+        '<button class="ic' + (note ? " has" : "") + '" data-note="' + esc(id) + '" aria-label="Ajouter un mot" title="Ajouter un mot" aria-expanded="' + open + '">' + NOTE + "</button>" +
+        '<button class="ic" data-del="' + esc(id) + '" aria-label="Retirer" title="Retirer"' + dis + ">" + DEL + "</button>" +
+      "</div>" +
+      (open ? '<div class="note"><textarea data-ta="' + esc(id) + '" maxlength="1500" placeholder="Un détail, une précision, ce que ça changerait pour vous"' + dis + ">" + esc(note) + '</textarea><small data-saved="' + esc(id) + '"></small></div>' : "") +
+      "</li>";
+  }
+
+  var sortables = [];
+  function render() {
+    var v = view();
+    var focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.ta;
+    var caret = focused ? document.activeElement.selectionStart : 0;
+    sortables.forEach(function (s) { s.destroy(); }); sortables = [];
+    var nT = v.themes.length;
+    DL = deltas(v);
+    var drafts = {};
+    Array.prototype.forEach.call($("themes").querySelectorAll(".tadd input"), function (inp) { if (inp.value) drafts[inp.dataset.for] = inp.value; });
+    var dis = S.ok ? "" : " disabled";
+    $("themes").innerHTML = v.themes.map(function (t, ti) {
+      var list = v.items[t];
+      return '<section class="theme' + (ti === 0 ? " first" : "") + '" data-theme="' + t + '">' +
+        '<div class="theme-head' + (S.ok ? " drag-ok" : "") + '"><span class="grip">' + GRIP + '</span><span class="rank">' + (ti + 1) + deltaHtml({ d: DL.themes[t] }) + "</span>" +
+        "<h2>" + esc(theme(t).name) + "<small>" + list.length + (list.length > 1 ? " idées" : " idée") + "</small></h2>" +
+        '<div class="acts"><button class="ic" data-tup="' + t + '" aria-label="Monter le thème" title="Monter le thème"' + (S.ok && ti > 0 ? "" : " disabled") + ">" + UP + "</button>" +
+        '<button class="ic" data-tdown="' + t + '" aria-label="Descendre le thème" title="Descendre le thème"' + (S.ok && ti < nT - 1 ? "" : " disabled") + ">" + DOWN + "</button></div></div>" +
+        '<ol class="items" data-list="' + t + '">' + list.map(function (id, i) { return row(id, i, list.length); }).join("") + "</ol>" +
+        '<form class="tadd" data-theme="' + t + '"><label for="add-' + t + '" hidden>Ajouter une envie dans ' + esc(theme(t).name) + "</label>" +
+        '<input id="add-' + t + '" data-for="' + t + '" maxlength="120" placeholder="+ Une autre envie dans ce thème" value="' + esc(drafts[t] || "") + '"' + dis + ">" +
+        '<button class="btn" type="submit"' + dis + ">Ajouter</button></form></section>";
+    }).join("");
+    if (focused) {
+      var ta = $("themes").querySelector('[data-ta="' + CSS.escape(focused) + '"]');
+      if (ta) { ta.focus(); try { ta.setSelectionRange(caret, caret); } catch (e) {} }
+    }
+    if (window.Sortable) {
+      sortables.push(Sortable.create($("themes"), {
+        handle: ".theme-head", animation: 200, disabled: !S.ok, ghostClass: "ghost", chosenClass: "chosen",
+        delay: 140, delayOnTouchOnly: true, filter: "button", preventOnFilter: false,
+        onStart: function () { S.dragging = true; },
+        onEnd: function () { S.dragging = false; readDom(); save(); render(); }
+      }));
+      Array.prototype.forEach.call($("themes").querySelectorAll("ol.items"), function (ol) {
+        sortables.push(Sortable.create(ol, {
+          group: "idees", animation: 180, disabled: !S.ok, ghostClass: "ghost", chosenClass: "chosen",
+          delay: 140, delayOnTouchOnly: true, filter: "button, textarea", preventOnFilter: false,
+          onStart: function () { S.dragging = true; },
+          onEnd: function () { S.dragging = false; readDom(); save(); render(); }
+        }));
+      });
+    }
+    var rs = retired();
+    var wasOpen = $("retired").querySelector("details") && $("retired").querySelector("details").open;
+    $("retired").innerHTML = rs.length ? '<details class="retired"' + (wasOpen ? " open" : "") + "><summary>Retirées (" + rs.length + ")</summary><ul>" +
+      rs.map(function (id) {
+        return "<li><span>" + esc(byId(id).h) + '</span><button class="restore" data-restore="' + esc(id) + '"' + (S.ok ? "" : " disabled") + ">Remettre</button></li>";
+      }).join("") + "</ul></details>" : "";
+  }
+
+  function readDom() {
+    var themes = [], items = {};
+    Array.prototype.forEach.call($("themes").children, function (sec) {
+      var t = sec.dataset.theme; themes.push(t);
+      items[t] = Array.prototype.map.call(sec.querySelector("ol.items").children, function (li) { return li.dataset.id; });
+    });
+    S.state.themes = themes; S.state.items = items;
+  }
+
+  function setStatus(kind, text) { var s = $("status"); s.className = "status " + kind; s.textContent = text; }
+
+  /* ---------- Enregistrement ---------- */
+  var writing = false, pending = false, version = 0;
+  function save() {
+    if (!S.ok) return;
+    pending = true;
+    setStatus("saving", "Enregistrement…");
+    if (writing) return;
+    writing = true;
+    (function loop() {
+      if (!pending) { writing = false; setStatus("ok", "Enregistré"); return; }
+      pending = false;
+      S.state.maj = new Date().toISOString();
+      rpc("carnet_save", { p_cle: CLE, p_etat: JSON.parse(JSON.stringify(S.state)) }).then(function (r) {
+        if (r && r.version) version = r.version;
+        loop();
+      }, function () {
+        writing = false; pending = false;
+        setStatus("", "Non enregistré, nouvel essai…");
+        setTimeout(function () { if (!writing) save(); }, 4000);
+      });
+    })();
+  }
+  function invalid(msg) { setStatus("", "Indisponible"); $("foot").textContent = msg; }
+  function flash(sel) {
+    var el = $("themes").querySelector(sel);
+    if (el) { el.classList.add("flash"); el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  }
+  function swap(arr, i, j) { var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+
+  /* ---------- Événements ---------- */
+  $("themes").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.note) {
+      var nid = b.dataset.note; S.open[nid] = !S.open[nid]; render();
+      if (S.open[nid]) { var ta = $("themes").querySelector('[data-ta="' + CSS.escape(nid) + '"]'); if (ta) ta.focus(); }
+      return;
+    }
+    if (!S.ok) return;
+    var v = view();
+    if (b.dataset.tup || b.dataset.tdown) {
+      var t = b.dataset.tup || b.dataset.tdown, i = v.themes.indexOf(t), j = i + (b.dataset.tup ? -1 : 1);
+      if (j < 0 || j >= v.themes.length) return;
+      swap(v.themes, i, j); commit(v); flash('[data-theme="' + t + '"]');
+      return;
+    }
+    if (b.dataset.up || b.dataset.down) {
+      var id = b.dataset.up || b.dataset.down;
+      v.themes.forEach(function (tt) {
+        var l = v.items[tt], k = l.indexOf(id);
+        if (k < 0) return;
+        var m = k + (b.dataset.up ? -1 : 1);
+        if (m >= 0 && m < l.length) swap(l, k, m);
+      });
+      commit(v); flash('[data-id="' + CSS.escape(id) + '"]');
+      return;
+    }
+    if (b.dataset.del) {
+      S.state.retires[b.dataset.del] = true; delete S.open[b.dataset.del];
+      commit(view());
+    }
+  });
+  $("retired").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-restore]"); if (!b || !S.ok) return;
+    var id = b.dataset.restore;
+    delete S.state.retires[id];
+    var v = view(), home = byId(id).t;
+    v.themes.forEach(function (t) { v.items[t] = v.items[t].filter(function (y) { return y !== id; }); });
+    v.items[home].push(id);
+    commit(v); flash('[data-id="' + CSS.escape(id) + '"]');
+  });
+  var noteTimers = {};
+  $("themes").addEventListener("input", function (ev) {
+    var id = ev.target.dataset && ev.target.dataset.ta; if (!id || !S.ok) return;
+    clearTimeout(noteTimers[id]);
+    noteTimers[id] = setTimeout(function () {
+      var val = ev.target.value.trim();
+      if (val === (S.state.notes[id] || "")) return;
+      if (val) S.state.notes[id] = val; else delete S.state.notes[id];
+      save();
+      var s = $("themes").querySelector('[data-saved="' + CSS.escape(id) + '"]'); if (s) s.textContent = "Enregistré";
+    }, 800);
+  });
+  $("themes").addEventListener("submit", function (ev) {
+    var f = ev.target.closest("form.tadd"); if (!f) return;
+    ev.preventDefault();
+    if (!S.ok) return;
+    var inp = f.querySelector("input"), txt = inp.value.trim(), th = f.dataset.theme;
+    if (!txt) { inp.focus(); return; }
+    var id = "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    S.state.ajouts[id] = { titre: txt, theme: th, at: new Date().toISOString() };
+    inp.value = "";
+    var v = view();
+    v.themes.forEach(function (t) { v.items[t] = v.items[t].filter(function (y) { return y !== id; }); });
+    v.items[th].push(id);
+    commit(v); flash('[data-id="' + id + '"]');
+    var again = $("add-" + th); if (again) again.focus();
+  });
+
+  render();
+
+  function apply(d) {
+    var e = d.etat || {};
+    var copy = function (o, dflt) { return o ? JSON.parse(JSON.stringify(o)) : dflt; };
+    S.state = { themes: copy(e.themes, []), items: copy(e.items, {}), notes: copy(e.notes, {}), ajouts: copy(e.ajouts, {}), retires: copy(e.retires, {}) };
+    version = d.version || 0;
+  }
+  function busy() {
+    var ae = document.activeElement;
+    return S.dragging || writing || pending || (ae && ae.dataset && (ae.dataset.ta || ae.dataset.for));
+  }
+  (function boot() {
+    if (!CLE) { invalid("Ce lien est incomplet. Ouvrez l'adresse exacte reçue de Neo Mobility."); return; }
+    $("foot").textContent = "Chargement…";
+    rpc("carnet_get", { p_cle: CLE }).then(function (d) {
+      if (!d || !d.catalogue) { invalid("Ce lien n'est pas valide. Vérifiez l'adresse reçue de Neo Mobility."); return; }
+      THEMES = d.catalogue.themes || []; IDEAS = d.catalogue.ideas || [];
+      $("kicker").textContent = (d.catalogue.produit || "Spark") + " × " + d.client;
+      document.title = "Carnet d'envies " + d.client;
+      apply(d);
+      S.ok = true;
+      setStatus("ok", "Enregistré automatiquement");
+      $("foot").textContent = "Vos changements s'enregistrent tout seuls. Toute votre équipe et Neo Mobility les voient.";
+      render();
+      setInterval(function () {
+        if (document.hidden || busy()) return;
+        rpc("carnet_get", { p_cle: CLE }).then(function (d2) {
+          if (d2 && d2.version > version && !busy()) { apply(d2); render(); }
+        }, function () {});
+      }, 8000);
+    }, function () { invalid("La page ne se charge pas pour l'instant. Rechargez-la dans un moment."); });
+  })();
+})();
+</script>
+</body>
+</html>
